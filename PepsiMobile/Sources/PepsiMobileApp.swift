@@ -8,6 +8,7 @@ struct TalkToPepsiIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
+        PepsiClient.shared.activeSheet = nil
         await PepsiClient.shared.startRecording()
         return .result()
     }
@@ -33,8 +34,21 @@ struct PepsiMobileApp: App {
             ContentView(client: client)
                 .task { client.start() }
                 .onOpenURL { url in
-                    if url.host == "talk" {
+                    switch url.host {
+                    case "talk":
+                        client.activeSheet = nil
                         Task { await client.startRecording() }
+                    case "new":
+                        client.activeSheet = nil
+                        client.startNewSession()
+                        Task { await client.startRecording() }
+                    case "home":
+                        client.activeSheet = .home
+                    case "type":
+                        client.activeSheet = nil
+                        client.focusKeyboard = true
+                    default:
+                        break
                     }
                 }
         }

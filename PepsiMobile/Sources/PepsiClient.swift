@@ -79,8 +79,27 @@ final class PepsiClient: ObservableObject {
     @Published var isSpeaking = false
     @Published var audioPower: Float = 0
     @Published var messages: [ChatMessage] = []
+    @Published var sessionStartIndex: Int = 0
     @Published var activeSteps: [ActionStep] = []
     @Published var pendingApproval: PendingApproval?
+    @Published var activeSheet: ActiveSheet?
+    @Published var focusKeyboard: Bool = false
+
+    enum ActiveSheet: Identifiable {
+        case history, home, settings
+        var id: Int { hashValue }
+    }
+
+    var currentTurnMessages: [ChatMessage] {
+        guard sessionStartIndex < messages.count else { return [] }
+        return Array(messages[sessionStartIndex...])
+    }
+
+    func startNewSession() {
+        speaker.stop()
+        pendingApproval = nil
+        sessionStartIndex = messages.count
+    }
     @Published var ewelinkDevices: [EWeLinkDevice] = []
     @Published var tvState: TVState?
     @Published var lists: [String: [String]] = [:]
@@ -335,6 +354,7 @@ final class PepsiClient: ObservableObject {
                 if let a = rec["answer"] as? String, !a.isEmpty { out.append(ChatMessage(role: .agent, text: a)) }
             }
             messages = out
+            sessionStartIndex = out.count
         }
         if let p = d["pending"] as? [String: Any], let call = p["call"] as? String, !call.isEmpty {
             pendingApproval = PendingApproval(text: "Confirmation : \(call)", call: call)
