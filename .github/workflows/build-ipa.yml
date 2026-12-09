@@ -1,0 +1,34 @@
+name: Build & Publish SideStore IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build Pepsi.ipa
+        env:
+          APP_VERSION: 1.0.${{ github.run_number }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          chmod +x scripts/build-ipa.sh
+          ./scripts/build-ipa.sh "$APP_VERSION" "$BUILD_NUMBER"
+          python3 scripts/generate-source.py "${{ github.repository }}" "$APP_VERSION" "$BUILD_NUMBER" build/Pepsi.ipa build/source.json
+      - name: Publish rolling latest release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Pepsi iOS (latest)
+          make_latest: true
+          files: |
+            build/Pepsi.ipa
+            build/source.json
+            PepsiMobile/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
